@@ -145,6 +145,7 @@ export const getAdminData = createServerFn({ method: 'POST' }).validator((data) 
 });
 
 const contentKindEnum = z.enum(['teacher', 'achievement', 'event', 'gallery', 'testimonial', 'facility', 'meal', 'program', 'stat', 'video', 'safety', 'fee', 'faq', 'news']);
+const admissionText = z.string().trim().min(1).max(30000);
 const editSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('admission'), id: z.string().uuid(), status: z.enum(['নতুন', 'যাচাই চলছে', 'অনুমোদিত', 'বাতিল']) }),
   z.object({ kind: z.literal('admission_trash'), id: z.string().uuid(), trashed: z.boolean() }),
@@ -154,6 +155,7 @@ const editSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('book'), id: z.string().uuid().optional(), title: z.string().min(2).max(200), description: z.string().max(3000), details: z.string().max(5000).optional(), author: z.string().max(150).optional(), pages: z.number().int().min(0).max(5000).optional(), price: z.number().nonnegative(), cover_url: mediaUrlSchema.optional(), active: z.boolean() }),
   z.object({ kind: z.literal('content'), id: z.string().uuid().optional(), content_kind: contentKindEnum, title: z.string().trim().min(2).max(200), body: z.string().max(5000), image_url: mediaUrlSchema.optional(), detail: z.string().max(500).optional(), category: z.string().max(100).optional(), published: z.boolean(), sort_order: z.number().int().min(0).max(10000) }),
   z.object({ kind: z.literal('settings'), values: z.record(z.string().max(60), z.string().max(1500)) }),
+  z.object({ kind: z.literal('admission_texts'), values: z.object({ 'admission.notice.bn': admissionText, 'admission.notice.en': admissionText, 'admission.costs.bn': admissionText, 'admission.costs.en': admissionText }) }),
   z.object({ kind: z.literal('delete'), target: z.enum(['notice', 'book', 'content', 'message']), id: z.string().uuid() }),
 ]);
 
@@ -176,7 +178,7 @@ export const adminSave = createServerFn({ method: 'POST' }).validator((data) => 
     const payload = { title: change.title, description: change.description, details: change.details || null, author: change.author || null, pages: change.pages ?? null, price: change.price, cover_url: change.cover_url || null, active: change.active };
     if (change.id) { const current = await db.from('books').select('slug').eq('id', change.id).single(); if (current.error) throw new Error('বইয়ের তথ্য পাওয়া যায়নি।'); result = await db.from('books').update({ ...payload, ...(current.data.slug?.startsWith('demo-') ? { slug: null } : {}) }).eq('id', change.id).select('id'); }
     else result = await db.from('books').insert(payload);
-  } else if (change.kind === 'settings') {
+  } else if (change.kind === 'settings' || change.kind === 'admission_texts') {
     const rows = Object.entries(change.values).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
     result = await db.from('site_settings').upsert(rows, { onConflict: 'key' });
   } else {

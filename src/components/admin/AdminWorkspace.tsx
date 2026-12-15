@@ -24,10 +24,11 @@ import { AdminSeo } from './AdminSeo';
 import { AdminIntegrations } from './AdminIntegrations';
 import { AdminPayments } from './AdminPayments';
 import { AdminHeader } from './AdminHeader';
+import { AdminAdmissionTexts } from './AdminAdmissionTexts';
 
 type Data = Awaited<ReturnType<typeof getAdminData>>;
 type Tab = AdminTab;
-const tabs: [Tab, string, typeof LayoutDashboard][] = [['overview', 'সারসংক্ষেপ', LayoutDashboard], ['admissions', 'ভর্তি আবেদন', GraduationCap], ['orders', 'বইয়ের অর্ডার', ShoppingBag], ['messages', 'বার্তা', MessageSquare], ['notices', 'নোটিশ', Megaphone], ['books', 'বই', BookOpen], ['content', 'ওয়েবসাইটের তথ্য', Layers], ['seo', 'SEO', Globe], ['integrations', 'ইন্টিগ্রেশন', Blocks], ['payments', 'পেমেন্ট গেটওয়ে', Banknote], ['settings', 'সেটিংস', Settings]];
+const tabs: [Tab, string, typeof LayoutDashboard][] = [['overview', 'সারসংক্ষেপ', LayoutDashboard], ['admissions', 'ভর্তি আবেদন', GraduationCap], ['orders', 'বইয়ের অর্ডার', ShoppingBag], ['messages', 'বার্তা', MessageSquare], ['notices', 'নোটিশ', Megaphone], ['admission-text', 'ভর্তির বিস্তারিত লেখা', FileText], ['books', 'বই', BookOpen], ['content', 'ওয়েবসাইটের তথ্য', Layers], ['seo', 'SEO', Globe], ['integrations', 'ইন্টিগ্রেশন', Blocks], ['payments', 'পেমেন্ট গেটওয়ে', Banknote], ['settings', 'সেটিংস', Settings]];
 const emptyContent = { id: '', title: '', body: '', image_url: '', detail: '', category: '', published: true, sort_order: 0 };
 const field = 'min-w-0 w-full bg-secondary px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring';
 
@@ -42,7 +43,7 @@ export function AdminWorkspace() {
   const page = segments[1] ?? 'overview';
   const admissionId = page === 'admissions' ? segments[2] : undefined;
   const contentPage = contentKinds.find((item) => item.key === page);
-  const tab: Tab = contentPage ? 'content' : (['overview', 'admissions', 'orders', 'messages', 'notices', 'books', 'seo', 'integrations', 'payments', 'settings'].includes(page) ? page as Tab : 'overview');
+  const tab: Tab = contentPage ? 'content' : (['overview', 'admissions', 'orders', 'messages', 'notices', 'admission-text', 'books', 'seo', 'integrations', 'payments', 'settings'].includes(page) ? page as Tab : 'overview');
   const kind: ContentKind = contentPage?.key ?? 'teacher';
   const [session, setSession] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -73,7 +74,7 @@ export function AdminWorkspace() {
   }, []);
   function flash(m: string) { setMessage(m); setError(''); window.setTimeout(() => setMessage(''), 3000); }
   async function run(change: AdminChange, ok: string) {
-    try { await save({ data: { token: await token(), change } }); if (change.kind === 'content' || (change.kind === 'delete' && change.target === 'content')) notifyInstitutionContentChanged(); if (change.kind === 'settings') notifySiteSettingsChanged(); await queryClient.invalidateQueries(); await router.invalidate(); await refresh(); flash(ok); return true; }
+    try { await save({ data: { token: await token(), change } }); if (change.kind === 'content' || (change.kind === 'delete' && change.target === 'content')) notifyInstitutionContentChanged(); if (change.kind === 'settings' || change.kind === 'admission_texts') notifySiteSettingsChanged(); await queryClient.invalidateQueries(); await router.invalidate(); await refresh(); flash(ok); return true; }
     catch { setError('সংরক্ষণ করা যায়নি। তথ্য যাচাই করুন।'); return false; }
   }
   async function pickImage(file: File | undefined, set: (url: string) => void) {
@@ -106,6 +107,7 @@ export function AdminWorkspace() {
     orders: ['বইয়ের অর্ডার', 'অর্ডার, পেমেন্ট ট্রানজেকশন ও ডেলিভারির অবস্থা পরিচালনা করুন।'],
     messages: ['যোগাযোগ বার্তা', 'দর্শকদের পাঠানো প্রশ্ন ও বার্তার উত্তর দিন।'],
     notices: ['নোটিশ বোর্ড', 'নতুন নোটিশ প্রকাশ, সম্পাদনা ও মুছে ফেলুন।'],
+    'admission-text': ['ভর্তির বিস্তারিত লেখা', 'ভর্তি পাতার "বিস্তারিত জানুন" অংশের দুইটি লেখা সম্পাদনা ও আপলোড করুন।'],
     books: ['বইয়ের দোকান', 'বই যোগ, দাম, প্রচ্ছদ ও বিস্তারিত পরিচালনা করুন।'],
     content: [kindInfo.label, `ওয়েবসাইটে দেখানো ${kindInfo.label} যোগ, সম্পাদনা ও লুকান।`],
     seo: ['সার্চ ইঞ্জিন অপটিমাইজেশন (SEO)', 'সব পাবলিক পেজের SEO অবস্থা, স্কোর ও সার্চ ইঞ্জিন সংযোগ।'],
@@ -123,13 +125,13 @@ export function AdminWorkspace() {
   const logout = async () => { await supabase.auth.signOut(); sessionStorage.removeItem(ALIVE_KEY); setSession(false); };
   const BannerIcon = tab === 'content' ? contentIcons[kind] : tabs.find(([key]) => key === tab)?.[2] ?? LayoutDashboard;
   const hasForm = ['notices', 'books', 'content', 'settings'].includes(tab);
-  const bannerAction = tab === 'books' ? 'নতুন বই' : tab === 'overview' ? 'ভর্তি আবেদন দেখুন' : tab === 'settings' ? 'তথ্য সম্পাদনা করুন' : hasForm ? 'তথ্য যোগ করুন' : 'তালিকা দেখুন';
+  const bannerAction = tab === 'books' ? 'নতুন বই' : tab === 'overview' ? 'ভর্তি আবেদন দেখুন' : tab === 'settings' || tab === 'admission-text' ? 'তথ্য সম্পাদনা করুন' : hasForm ? 'তথ্য যোগ করুন' : 'তালিকা দেখুন';
   const focusPageContent = () => {
     if (tab === 'overview' || admissionId) { go('admissions'); return; }
     const section = document.getElementById('admin-page-content');
     if (!section) return;
     section.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-    section.querySelector<HTMLElement>(hasForm ? 'form input, form textarea' : 'select, input')?.focus({ preventScroll: true });
+    section.querySelector<HTMLElement>(tab === 'admission-text' ? 'textarea' : hasForm ? 'form input, form textarea' : 'select, input')?.focus({ preventScroll: true });
   };
 
   return (
@@ -147,7 +149,7 @@ export function AdminWorkspace() {
             {tabs.filter(([k]) => ['overview', 'admissions', 'orders', 'messages'].includes(k)).map(([k, l, Icon]) => <button key={k} type="button" title={l} onClick={() => go(k)} className={navBtn(tab === k)}><Icon className="size-4 shrink-0" />{!collapsed && <span className="flex-1 text-start">{l}</span>}{!collapsed && !!badge[k] && <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${tab === k ? 'bg-primary text-primary-foreground' : 'bg-gold text-primary'}`}>{(badge[k] ?? 0).toLocaleString('bn-BD')}</span>}</button>)}
           </div>
           <div>{!collapsed && <p className="px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-gold">প্রকাশনা</p>}
-            {tabs.filter(([k]) => ['notices', 'books'].includes(k)).map(([k, l, Icon]) => <button key={k} type="button" title={l} onClick={() => go(k)} className={navBtn(tab === k)}><Icon className="size-4 shrink-0" />{!collapsed && <span className="flex-1 text-start">{l}</span>}</button>)}
+            {tabs.filter(([k]) => ['notices', 'admission-text', 'books'].includes(k)).map(([k, l, Icon]) => <button key={k} type="button" title={l} onClick={() => go(k)} className={navBtn(tab === k)}><Icon className="size-4 shrink-0" />{!collapsed && <span className="flex-1 text-start">{l}</span>}</button>)}
           </div>
           <div>{!collapsed && <p className="px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-gold">ওয়েবসাইটের তথ্য</p>}
             {contentKinds.map((k) => { const Icon = contentIcons[k.key]; return <button key={k.key} type="button" title={k.label} onClick={() => go('content', k.key)} className={navBtn(tab === 'content' && kind === k.key)}><Icon className="size-4 shrink-0" />{!collapsed && <span className="flex-1 text-start">{k.label}</span>}</button>; })}
@@ -229,6 +231,8 @@ export function AdminWorkspace() {
             </div>}
 
             {tab === 'seo' && <AdminSeo settings={settings} uploading={uploading} pickImage={pickImage} onSave={(values, ok) => run({ kind: 'settings', values }, ok)} />}
+
+            {tab === 'admission-text' && <AdminAdmissionTexts settings={settings} onSave={(values, ok) => run({ kind: 'admission_texts', values }, ok)} />}
 
             {tab === 'integrations' && <AdminIntegrations settings={settings} onSave={(values, ok) => run({ kind: 'settings', values }, ok)} />}
             {tab === 'payments' && <AdminPayments />}

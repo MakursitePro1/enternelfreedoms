@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { Wallet } from 'lucide-react';
-import { admissionCostsBn, admissionCostsEn, admissionCostsTitle } from '@/lib/admission-costs';
+import { admissionCostsTitle } from '@/lib/admission-costs';
 
-export function AdmissionCostBox({ lang }: { lang: string }) {
+export function AdmissionCostBox({ lang, text }: { lang: string; text: string }) {
   const en = lang === 'en';
   return (
     <div className="mt-8 overflow-hidden rounded-lg border border-border bg-secondary">
       <AdmissionBoxTitle icon={<Wallet className="size-6" />} title={en ? admissionCostsTitle.en : admissionCostsTitle.bn} subtitle="Eternal Freedom Institute Al Islamia" />
-      <div data-no-translate className="whitespace-pre-wrap p-5 text-base leading-9 text-foreground [overflow-wrap:anywhere] sm:p-10 sm:text-lg sm:leading-10">{en ? admissionCostsEn : admissionCostsBn}</div>
+      <div data-no-translate className="whitespace-pre-wrap p-5 text-base leading-9 text-foreground [overflow-wrap:anywhere] sm:p-10 sm:text-lg sm:leading-10">{text}</div>
     </div>
   );
 }
