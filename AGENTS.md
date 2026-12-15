@@ -40,4 +40,4 @@
 - Validate the notice-agreement admission form through a shared schema; retain father contact in existing guardian fields and mother contact plus consent in private notes, so existing admin records and permissions remain compatible.
 - Keep admission selection and form state in one mounted component and render the notice verbatim; use tab-scoped language storage so choices never synchronize to other visitors or tabs.
 - Share admission choices between the form, validation and admin filters; parse existing private parent notes for distinct detail fields so legacy records stay readable.
-- Keep the two admission-detail texts (Bengali and English) as admin-editable site settings with the bundled texts as fallback, saved through their own size-limited admin change, so long notice text never loosens the general settings limit.
+- Store admission-detail texts as site settings with bundled fallback, saved via their own admin change.
