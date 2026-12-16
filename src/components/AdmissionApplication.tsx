@@ -11,6 +11,9 @@ import { submitAdmission } from '@/lib/platform.functions';
 import { useLang } from '@/lib/i18n';
 import { AdmissionProgramPicker } from '@/components/AdmissionProgramPicker';
 import { AdmissionChoice } from '@/components/AdmissionChoice';
+import { useSiteSettings } from '@/lib/site-settings';
+import { admissionWhatsAppMessage, admissionWhatsAppUrl } from '@/lib/admission-whatsapp';
+import type { z } from 'zod';
 import campusLeft from '@/assets/campus-left.jpg';
 import campusRight from '@/assets/campus-right.jpg';
 
@@ -32,6 +35,8 @@ function WhatsAppIcon() {
 export function AdmissionApplication() {
   const { lang, t } = useLang();
   const texts = useAdmissionTexts();
+  const settings = useSiteSettings();
+  const [submitted, setSubmitted] = useState<z.infer<typeof admissionSchema> | null>(null);
   const [view, setView] = useState<'notice' | 'form' | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [form, setForm] = useState(initial);
@@ -68,7 +73,7 @@ export function AdmissionApplication() {
     const result = admissionSchema.safeParse({ ...form, agreed, documents });
     if (!result.success) { setError(t(result.error.issues[0]?.message ?? 'সকল তথ্য পূরণ করুন।')); return; }
     setBusy(true); setError('');
-    try { const saved = await send({ data: result.data }); setReference(saved.reference); }
+    try { const saved = await send({ data: result.data }); setSubmitted(result.data); setReference(saved.reference); }
     catch (err) { setError(t(err instanceof Error ? err.message : 'আবেদন জমা দেওয়া যায়নি।')); }
     finally { setBusy(false); }
   }
@@ -81,6 +86,8 @@ export function AdmissionApplication() {
       <input aria-label={copy(label[0], label[1])} required type={type} inputMode={isWhatsApp || isBirth ? 'numeric' : undefined} placeholder={isBirth ? '2015-01-01' : undefined} maxLength={isWhatsApp ? 11 : isBirth ? 10 : 120} pattern={isWhatsApp ? '[0-9]{11}' : isBirth ? '\\d{4}-\\d{2}-\\d{2}' : undefined} value={form[name]} onChange={(event) => { const value = isWhatsApp ? event.target.value.replace(/[^0-9]/g, '').slice(0, 11) : event.target.value; setForm((previous) => ({ ...previous, [name]: value })); }} className={inputClass} />
     </label>;
   }
+  const whatsappMessage = submitted && reference ? admissionWhatsAppMessage(submitted, reference, lang) : '';
+  const whatsappUrl = whatsappMessage ? admissionWhatsAppUrl(settings.whatsapp, whatsappMessage) : null;
   function docField(label: AdmissionDocument['label']) {
             const doc = documents.find((item) => item.label === label);
             const name = label === 'শিক্ষার্থীর ছবি' ? copy('শিক্ষার্থীর ছবি', 'Student’s Photograph') : copy('জন্ম নিবন্ধনের কপি (ঐচ্ছিক)', 'Birth Registration Certificate (Optional)');
@@ -110,6 +117,13 @@ export function AdmissionApplication() {
           <Button type="button" onClick={() => void copyReference()} className="shrink-0">{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? copy('কপি হয়েছে', 'Copied') : copy('কপি করুন', 'Copy')}</Button>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">{copy('ভবিষ্যতে যোগাযোগের জন্য আবেদন নম্বরটি সংরক্ষণ করুন।', 'Please keep your application ID for future reference.')}</p>
+        <div className="mx-auto mt-6 max-w-2xl border-t border-border pt-6">
+          <h3 className="text-lg font-bold text-primary">{copy('আবেদনটি হোয়াটসঅ্যাপেও পাঠান', 'Send the Application on WhatsApp Too')}</h3>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy('আবেদনটি অ্যাডমিন প্যানেলে জমা হয়েছে। নিচের বাটনে চাপলে আবেদন নম্বরসহ সম্পূর্ণ তথ্য প্রতিষ্ঠানের হোয়াটসঅ্যাপে খুলবে। সেখানে পাঠানোর বাটনে চাপুন।', 'Your application has been submitted to the admin panel. The button below opens all details, including the application ID, in the institution’s WhatsApp chat. Press Send there.')}</p>
+          <Button type="button" disabled={!whatsappUrl} variant="outline" className="mt-4 h-auto min-h-12 w-full gap-2 whitespace-normal border-primary px-4 py-3 font-bold text-primary sm:w-auto" onClick={() => { if (whatsappUrl) window.open(whatsappUrl, '_blank', 'noopener,noreferrer'); }}><WhatsAppIcon />{copy('হোয়াটসঅ্যাপে সম্পূর্ণ আবেদন পাঠান', 'Send Full Application on WhatsApp')}</Button>
+          {!whatsappUrl && <p className="mt-2 text-sm text-destructive">{copy('প্রতিষ্ঠানের হোয়াটসঅ্যাপ লিংক বর্তমানে উপলব্ধ নেই। আবেদনটি জমা আছে।', 'The institution’s WhatsApp link is currently unavailable. Your application remains submitted.')}</p>}
+          <p className="mt-3 text-xs leading-6 text-muted-foreground">{copy('ছবি ও জন্ম নিবন্ধনের কপি হোয়াটসঅ্যাপের মেসেজে নিজে যুক্ত করতে হবে; ওয়েবসাইটে জমা দেওয়া কাগজপত্র অ্যাডমিন প্যানেলে থাকবে।', 'Attach the photograph and birth certificate yourself in WhatsApp; documents submitted on the website remain in the admin panel.')}</p>
+        </div>
       </div> : view === 'notice' ? <>
         <div className="overflow-hidden rounded-lg border border-border bg-secondary"><AdmissionBoxTitle icon={<FileText className="size-6" />} title={copy('ভর্তি ও প্রতিষ্ঠান সম্পর্কিত বিস্তারিত তথ্য', 'Admission and Institution Details')} subtitle="Eternal Freedom Institute Al Islamia" /><div data-no-translate className="whitespace-pre-wrap p-5 text-base leading-9 text-foreground [overflow-wrap:anywhere] sm:p-10 sm:text-lg sm:leading-10">{texts[lang === 'en' ? 'admission.notice.en' : 'admission.notice.bn'].split(/(https?:\/\/[^\s]+)/g).map((part, i) => /^https?:\/\//.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-primary underline decoration-gold decoration-2 underline-offset-4 hover:text-gold">{part}</a> : part)}</div></div>
         <AdmissionCostBox lang={lang} text={texts[lang === 'en' ? 'admission.costs.en' : 'admission.costs.bn']} />
@@ -142,6 +156,7 @@ export function AdmissionApplication() {
           <label htmlFor="admission-agreement" className="min-w-0 cursor-pointer text-sm leading-7 text-foreground">{copy('আমি সম্পূর্ণ নোটিশটি পড়েছি এবং ভর্তি ও প্রতিষ্ঠানের সকল শর্তাবলিতে সম্মত আছি।', 'I have read the complete notice and agree to all admission and institution terms and conditions.')}</label>
         </div>
         <div className="mt-6 flex justify-end"><Button type="submit" disabled={busy || uploading || !agreed} className="w-full sm:w-auto">{busy ? copy('জমা হচ্ছে...', 'Submitting...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-4" /></Button></div>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-right">{copy('আবেদন জমা দেওয়ার পর সম্পূর্ণ তথ্য হোয়াটসঅ্যাপে পাঠানোর বাটন পাবেন।', 'After submitting, you will get a button to send the complete application on WhatsApp.')}</p>
       </form> : null}
     </div>
   </section>;
