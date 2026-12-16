@@ -1,4 +1,4 @@
-- [ ] Add a WhatsApp checkbox and adjacent submit button; verify both paths save first, checked ordinary submission opens WhatsApp, and failed saves never share.
+- [x] Add a WhatsApp checkbox and adjacent submit button; 16 unit tests and desktop/mobile browser checks passed for ordinary, checked, WhatsApp, and failed submissions. Each path saves once before sharing; browser checks mocked saves and intercepted WhatsApp, without sending real messages.
 - [x] Add applicant-controlled WhatsApp sharing after successful admission submission; 13 tests passed and desktop/mobile/English previews verified with a mocked submission and intercepted WhatsApp destination. No real WhatsApp message sent; files must be attached manually.
 - [x] Redesign the food page with a premium photo hero, daily six-slot schedule and two framed routine cards; verified 390/834/1280px, enlarge dialog and English.
 - [x] Replace the home dining image with the supplied snack routine and add a dedicated food page with both charts; verify home-to-page navigation, image enlargement, English switching, sitemap and 390/768/1111px previews without runtime errors.
