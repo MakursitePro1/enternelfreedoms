@@ -54,7 +54,7 @@ export const submitAdmission = createServerFn({ method: 'POST' }).validator((dat
     if (upErr) throw new Error('কাগজপত্র আপলোড হয়নি। আবার চেষ্টা করুন।');
     saved.push({ label: doc.label, name: doc.name, path });
   }
-  const notes = `মায়ের পূর্ণ নাম: ${mother_name}\nমায়ের মোবাইল নম্বর: ${mother_phone}\nভর্তির নোটিশ ও সকল শর্তাবলিতে সম্মতি: ${agreed ? 'হ্যাঁ' : 'না'}${guardian_note ? `\nঅভিভাবকের মন্তব্য / নোট: ${guardian_note}` : ''}`;
+  const notes = `মায়ের পূর্ণ নাম: ${mother_name}\nমায়ের হোয়াটসঅ্যাপ নাম্বর: ${mother_phone}\nভর্তির নোটিশ ও সকল শর্তাবলিতে সম্মতি: ${agreed ? 'হ্যাঁ' : 'না'}${guardian_note ? `\nঅভিভাবকের মন্তব্য / নোট: ${guardian_note}` : ''}`;
   const { error } = await db.from('admissions').insert({ ...fields, birth_date: fields.birth_date || null, reference, documents: saved, address: '', previous_school: previous_school || null, residential_experience: residential_experience === 'yes', notes });
   if (error) throw new Error('আবেদন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।');
   return { reference };
@@ -64,7 +64,7 @@ export const submitAdmission = createServerFn({ method: 'POST' }).validator((dat
   }
 });
 
-export const trackAdmission = createServerFn({ method: 'POST' }).validator((data) => z.object({ reference: z.string().trim().max(30), phone: z.string().regex(/^01[0-9]{9}$/) }).parse(data)).handler(async ({ data }) => {
+export const trackAdmission = createServerFn({ method: 'POST' }).validator((data) => z.object({ reference: z.string().trim().max(30), phone: z.string().regex(/^[0-9]{11}$/) }).parse(data)).handler(async ({ data }) => {
   const { data: row } = await dbClient().rpc('public_track_admission', { _reference: data.reference, _phone: data.phone });
   return (row ?? null) as { student_name: string; program: string; status: string; created_at: string } | null;
 });

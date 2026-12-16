@@ -8,7 +8,7 @@ export const admissionDocumentSchema = z.object({
   data: z.string().max(4_200_000).regex(/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/),
 });
 const person = z.string().trim().min(2, 'পূর্ণ নাম লিখুন।').max(120);
-const phone = z.string().trim().regex(/^01[0-9]{9}$/, '১১ সংখ্যার সঠিক মোবাইল নম্বর দিন।');
+const phone = z.string().trim().regex(/^[0-9]{11}$/, '১১ সংখ্যার সঠিক হোয়াটসঅ্যাপ নাম্বর দিন।');
 export const admissionSchema = z.object({
   student_name: z.string().trim().min(2, 'শিক্ষার্থীর পূর্ণ নাম বাংলায় লিখুন।').max(120).regex(/^[\u0980-\u09FF\s.()\-]+$/, 'শিক্ষার্থীর পূর্ণ নাম বাংলা অক্ষরে লিখুন।'),
   student_name_en: z.string().trim().min(2, 'শিক্ষার্থীর পূর্ণ নাম ইংরেজিতে লিখুন।').max(120).regex(/^[A-Za-z\s.'()\-]+$/, 'শিক্ষার্থীর পূর্ণ নাম ইংরেজি অক্ষরে লিখুন।'),

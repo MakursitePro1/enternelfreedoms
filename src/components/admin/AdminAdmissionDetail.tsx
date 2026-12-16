@@ -27,7 +27,7 @@ export function AdminAdmissionDetail({ row, openDoc, onStatusChange }: { row: Ad
   const parent = admissionParentDetails(row.notes);
   const groups = [
     { title: 'শিক্ষার্থীর তথ্য', Icon: GraduationCap, fields: [['শিক্ষার্থীর নাম (বাংলায়)', row.student_name], ['শিক্ষার্থীর নাম (ইংরেজিতে)', row.student_name_en], ['জন্মতারিখ', row.birth_date ? new Date(`${row.birth_date}T00:00:00`).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : null], ['শ্রেণি / বিভাগ', row.program], ['পূর্ববর্তী প্রতিষ্ঠানের নাম', row.previous_school], ['আবাসিকে পড়াশোনা করার অভ্যাস', row.residential_experience === null ? null : row.residential_experience ? 'হ্যাঁ' : 'না']] },
-    { title: 'অভিভাবক ও যোগাযোগ', Icon: Users, fields: [[parent.structured ? 'বাবার পূর্ণ নাম' : 'অভিভাবকের নাম', row.guardian_name], [parent.structured ? 'বাবার মোবাইল নম্বর' : 'ফোন নম্বর', row.phone], ['মায়ের পূর্ণ নাম', parent.motherName], ['মায়ের মোবাইল নম্বর', parent.motherPhone], ...(row.address ? [['ঠিকানা', row.address]] : [])] },
+    { title: 'অভিভাবক ও যোগাযোগ', Icon: Users, fields: [[parent.structured ? 'বাবার পূর্ণ নাম' : 'অভিভাবকের নাম', row.guardian_name], [parent.structured ? 'বাবার হোয়াটসঅ্যাপ নাম্বর' : 'ফোন নম্বর', row.phone], ['মায়ের পূর্ণ নাম', parent.motherName], ['মায়ের হোয়াটসঅ্যাপ নাম্বর', parent.motherPhone], ...(row.address ? [['ঠিকানা', row.address]] : [])] },
     { title: 'আবেদনের বিবরণ', Icon: ClipboardList, fields: [['আবেদন নম্বর', row.reference], ['বর্তমান অবস্থা', row.status], ['জমা দেওয়ার সময়', new Date(row.created_at).toLocaleString('bn-BD')], ['ভর্তির শর্তাবলিতে সম্মতি', parent.consent], ['অভিভাবকের মন্তব্য / নোট', parent.guardianNote]] },
   ];
   return <section aria-label="আবেদনের সম্পূর্ণ বিস্তারিত">

@@ -37,7 +37,7 @@ function AdmissionStatus() {
     const ref = reference.trim().toUpperCase();
     const ph = phone.replace(/[^0-9]/g, '');
     if (!/^EF-[A-Z0-9]{6,20}$/.test(ref)) return setError(c('সঠিক আবেদন নম্বর লিখুন (যেমন EF-XXXXXXXXXX)।', 'Enter a valid application ID (e.g. EF-XXXXXXXXXX).'));
-    if (!/^01[0-9]{9}$/.test(ph)) return setError(c('আবেদনে দেওয়া ১১ সংখ্যার মোবাইল নম্বর লিখুন।', 'Enter the 11-digit mobile number used in the application.'));
+    if (!/^[0-9]{11}$/.test(ph)) return setError(c('আবেদনে দেওয়া ১১ সংখ্যার বাবার হোয়াটসঅ্যাপ নাম্বর লিখুন।', "Enter the father's 11-digit WhatsApp number used in the application."));
     setLoading(true);
     try { setResult(await trackAdmission({ data: { reference: ref, phone: ph } })); }
     catch { setError(c('এখন তথ্য আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।', 'Could not check right now. Please try again later.')); }
@@ -54,21 +54,21 @@ function AdmissionStatus() {
           <div className="text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-gold bg-secondary px-4 py-1.5 text-sm font-semibold text-primary"><ShieldCheck className="size-4" />{c('নিরাপদ অনুসন্ধান', 'Secure lookup')}</span>
             <h1 className="mt-4 font-display text-3xl font-bold text-primary sm:text-4xl">{c('ভর্তি আবেদনের অবস্থা', 'Admission Application Status')}</h1>
-            <p className="mt-3 text-muted-foreground">{c('আবেদন নম্বর ও আবেদনে দেওয়া বাবার মোবাইল নম্বর দিয়ে সন্তানের আবেদনের বর্তমান অবস্থা দেখুন।', "Enter the application ID and the father's mobile number given in the application to see the current status.")}</p>
+            <p className="mt-3 text-muted-foreground">{c('আবেদন নম্বর ও আবেদনে দেওয়া বাবার হোয়াটসঅ্যাপ নাম্বর দিয়ে সন্তানের আবেদনের বর্তমান অবস্থা দেখুন।', "Enter the application ID and the father's WhatsApp number given in the application to see the current status.")}</p>
           </div>
 
           <form onSubmit={onSubmit} className="mt-8 space-y-4 rounded-xl border border-border bg-card p-5 shadow-elegant sm:p-8">
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{c('আবেদন নম্বর', 'Application ID')}</span>
               <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="EF-XXXXXXXXXX" maxLength={30} autoComplete="off" className="h-12 uppercase" /></label>
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{c('মোবাইল নম্বর', 'Mobile number')}</span>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" inputMode="numeric" maxLength={14} className="h-12" /></label>
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{c('বাবার হোয়াটসঅ্যাপ নাম্বর', "Father’s WhatsApp Number")}</span>
+              <Input aria-label={c('বাবার হোয়াটসঅ্যাপ নাম্বর', "Father’s WhatsApp Number")} value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 11))} placeholder="XXXXXXXXXXX" inputMode="numeric" maxLength={11} className="h-12" /></label>
             {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
             <Button type="submit" disabled={loading} className="h-12 w-full text-base"><Search className="size-5" />{loading ? c('খোঁজা হচ্ছে…', 'Checking…') : c('অবস্থা দেখুন', 'Check status')}</Button>
             <p className="text-center text-xs text-muted-foreground">{c('নিরাপত্তার জন্য দুটি তথ্যই মিললে কেবল সীমিত তথ্য দেখানো হয়।', 'For safety, only limited details are shown when both match.')}</p>
           </form>
 
           {result === null && (
-            <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-card p-5"><FileSearch className="size-6 shrink-0 text-muted-foreground" /><p>{c('এই আবেদন নম্বর ও মোবাইল নম্বরে কোনো আবেদন পাওয়া যায়নি। তথ্য আবার মিলিয়ে দেখুন।', 'No application matched this ID and mobile number. Please check and try again.')}</p></div>
+            <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-card p-5"><FileSearch className="size-6 shrink-0 text-muted-foreground" /><p>{c('এই আবেদন নম্বর ও হোয়াটসঅ্যাপ নাম্বরে কোনো আবেদন পাওয়া যায়নি। তথ্য আবার মিলিয়ে দেখুন।', 'No application matched this ID and WhatsApp number. Please check and try again.')}</p></div>
           )}
 
           {result && (

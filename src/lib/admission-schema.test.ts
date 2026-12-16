@@ -26,10 +26,18 @@ test('Birth registration is optional and no address or registration number is re
   assert.equal(parsed.documents.length, 1);
   assert.equal('address' in parsed, false);
 });
-test('Invalid calendar dates and invalid parent phones are rejected', () => {
+test('Invalid calendar dates are rejected', () => {
   assert.equal(admissionSchema.safeParse({ ...application, birth_date: '2015-02-31' }).success, false);
-  assert.equal(admissionSchema.safeParse({ ...application, mother_phone: '123' }).success, false);
-});test('Guardian note is optional and limited to 1000 characters', () => {
+});
+test('Both parent WhatsApp numbers accept any eleven digits and nothing else', () => {
+  for (const key of ['phone', 'mother_phone']) {
+    assert.equal(admissionSchema.safeParse({ ...application, [key]: '12345678901' }).success, true, `${key} accepts any prefix`);
+    for (const value of ['0123456789', '012345678901', '01abcdefghij']) {
+      assert.equal(admissionSchema.safeParse({ ...application, [key]: value }).success, false, `${key}: ${value}`);
+    }
+  }
+});
+test('Guardian note is optional and limited to 1000 characters', () => {
   assert.equal(admissionSchema.safeParse(application).success, true);
   assert.equal(admissionSchema.safeParse({ ...application, guardian_note: 'বিশেষ নোট' }).success, true);
   assert.equal(admissionSchema.safeParse({ ...application, guardian_note: 'ক'.repeat(1001) }).success, false);
@@ -41,11 +49,12 @@ test('Only the twenty supplied classes and departments are accepted', () => {
   assert.equal(admissionSchema.safeParse({ ...application, program: 'একাদশ শ্রেণি' }).success, false);
 });
 test('Admin parent details retain the submitted mother contact, consent and multiline note', () => {
-  const details = admissionParentDetails('মায়ের পূর্ণ নাম: Test Mother\nমায়ের মোবাইল নম্বর: 01800000001\nভর্তির নোটিশ ও সকল শর্তাবলিতে সম্মতি: হ্যাঁ\nঅভিভাবকের মন্তব্য / নোট: প্রথম লাইন\nদ্বিতীয় লাইন');
+  const details = admissionParentDetails('মায়ের পূর্ণ নাম: Test Mother\nমায়ের হোয়াটসঅ্যাপ নাম্বর: 01800000001\nভর্তির নোটিশ ও সকল শর্তাবলিতে সম্মতি: হ্যাঁ\nঅভিভাবকের মন্তব্য / নোট: প্রথম লাইন\nদ্বিতীয় লাইন');
   assert.equal(details.motherName, 'Test Mother');
   assert.equal(details.motherPhone, '01800000001');
   assert.equal(details.consent, 'হ্যাঁ');
   assert.equal(details.guardianNote, 'প্রথম লাইন\nদ্বিতীয় লাইন');
+  assert.equal(admissionParentDetails('মায়ের পূর্ণ নাম: Test Mother\nমায়ের মোবাইল নম্বর: 01800000001\nভর্তির নোটিশ ও সকল শর্তাবলিতে সম্মতি: হ্যাঁ').motherPhone, '01800000001');
   assert.equal(admissionParentDetails('পুরোনো মন্তব্য').guardianNote, 'পুরোনো মন্তব্য');
 });
 
