@@ -12,7 +12,7 @@ import { useLang } from '@/lib/i18n';
 import { AdmissionProgramPicker } from '@/components/AdmissionProgramPicker';
 import { AdmissionChoice } from '@/components/AdmissionChoice';
 import { useSiteSettings } from '@/lib/site-settings';
-import { admissionWhatsAppMessage, admissionWhatsAppUrl } from '@/lib/admission-whatsapp';
+import { admissionWhatsAppMessage, admissionWhatsAppUrl, saveAdmissionWithWhatsApp } from '@/lib/admission-whatsapp';
 import type { z } from 'zod';
 import campusLeft from '@/assets/campus-left.jpg';
 import campusRight from '@/assets/campus-right.jpg';
@@ -39,6 +39,7 @@ export function AdmissionApplication() {
   const [submitted, setSubmitted] = useState<z.infer<typeof admissionSchema> | null>(null);
   const [view, setView] = useState<'notice' | 'form' | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [shareOnSubmit, setShareOnSubmit] = useState(false);
   const [form, setForm] = useState(initial);
   const [documents, setDocuments] = useState<AdmissionDocument[]>([]);
   const [busy, setBusy] = useState(false);
@@ -70,10 +71,26 @@ export function AdmissionApplication() {
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || uploading) return;
     const result = admissionSchema.safeParse({ ...form, agreed, documents });
     if (!result.success) { setError(t(result.error.issues[0]?.message ?? 'সকল তথ্য পূরণ করুন।')); return; }
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const share = shareOnSubmit || (submitter instanceof HTMLButtonElement && submitter.value === 'whatsapp');
     setBusy(true); setError('');
-    try { const saved = await send({ data: result.data }); setSubmitted(result.data); setReference(saved.reference); }
+    try {
+      const saved = await saveAdmissionWithWhatsApp({
+        share,
+        save: () => send({ data: result.data }),
+        open: () => {
+          const tab = window.open('about:blank', '_blank');
+          if (!tab) return null;
+          tab.opener = null;
+          return { navigate: (url) => { tab.location.replace(url); }, close: () => tab.close() };
+        },
+        url: (id) => admissionWhatsAppUrl(settings.whatsapp, admissionWhatsAppMessage(result.data, id, lang)),
+      });
+      setSubmitted(result.data); setReference(saved.reference);
+    }
     catch (err) { setError(t(err instanceof Error ? err.message : 'আবেদন জমা দেওয়া যায়নি।')); }
     finally { setBusy(false); }
   }
@@ -155,8 +172,14 @@ export function AdmissionApplication() {
           <Checkbox id="admission-agreement" checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-1 shrink-0" />
           <label htmlFor="admission-agreement" className="min-w-0 cursor-pointer text-sm leading-7 text-foreground">{copy('আমি সম্পূর্ণ নোটিশটি পড়েছি এবং ভর্তি ও প্রতিষ্ঠানের সকল শর্তাবলিতে সম্মত আছি।', 'I have read the complete notice and agree to all admission and institution terms and conditions.')}</label>
         </div>
-        <div className="mt-6 flex justify-end"><Button type="submit" disabled={busy || uploading || !agreed} className="w-full sm:w-auto">{busy ? copy('জমা হচ্ছে...', 'Submitting...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-4" /></Button></div>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-right">{copy('আবেদন জমা দেওয়ার পর সম্পূর্ণ তথ্য হোয়াটসঅ্যাপে পাঠানোর বাটন পাবেন।', 'After submitting, you will get a button to send the complete application on WhatsApp.')}</p>
+        <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+          <Button type="submit" name="submission" value="website" disabled={busy || uploading || !agreed} className="h-auto min-h-12 w-full whitespace-normal px-5 py-3 sm:w-auto">{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-4 shrink-0" /></Button>
+          <div className="flex min-w-0 items-center gap-3 rounded-lg border border-primary px-3 py-2">
+            <Checkbox id="admission-whatsapp" aria-label={copy('হোয়াটসঅ্যাপেও পাঠান', 'Also Send on WhatsApp')} checked={shareOnSubmit} disabled={busy || uploading} onCheckedChange={(value) => setShareOnSubmit(value === true)} className="shrink-0" />
+            <Button type="submit" name="submission" value="whatsapp" variant="ghost" disabled={busy || uploading || !agreed} className="h-auto min-h-10 min-w-0 flex-1 gap-2 whitespace-normal px-2 py-2 font-bold text-primary"> <WhatsAppIcon />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('হোয়াটসঅ্যাপেও জমা দিন', 'Submit and Open WhatsApp')}</Button>
+          </div>
+        </div>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-right">{copy('দুই বাটনেই আবেদন অ্যাডমিন প্যানেলে জমা হবে। টিক দিলে প্রথম বাটন থেকেও হোয়াটসঅ্যাপ খুলবে। হোয়াটসঅ্যাপে সাজানো মেসেজটি পাঠাতে সেখানে পাঠানোর বাটনে চাপুন।', 'Both buttons submit your application to the admin panel. Tick the box to open WhatsApp from the first button too. Press Send in WhatsApp to send the formatted message.')}</p>
       </form> : null}
     </div>
   </section>;

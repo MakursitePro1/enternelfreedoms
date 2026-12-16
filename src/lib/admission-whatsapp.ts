@@ -4,6 +4,28 @@ import { admissionPrograms } from './admission-programs';
 
 type Application = z.infer<typeof admissionSchema>;
 
+type ShareWindow = { navigate: (url: string) => void; close: () => void };
+
+export async function saveAdmissionWithWhatsApp(options: {
+  share: boolean;
+  save: () => Promise<{ reference: string }>;
+  open: () => ShareWindow | null;
+  url: (reference: string) => string | null;
+}) {
+  // Reserve a blank tab during the click; do not disclose details until saving succeeds.
+  let tab: ShareWindow | null = null;
+  if (options.share) { try { tab = options.open(); } catch { /* The success screen provides a retry button. */ } }
+  let saved: { reference: string };
+  try { saved = await options.save(); }
+  catch (error) { tab?.close(); throw error; }
+  const url = options.share ? options.url(saved.reference) : null;
+  if (tab && url) {
+    try { tab.navigate(url); }
+    catch { tab.close(); }
+  } else { tab?.close(); }
+  return saved;
+}
+
 export function admissionWhatsAppMessage(data: Application, reference: string, lang: 'bn' | 'en') {
   const c = (bn: string, en: string) => lang === 'en' ? en : bn;
   const program = lang === 'en' ? admissionPrograms.find(([name]) => name === data.program)?.[1] ?? data.program : data.program;

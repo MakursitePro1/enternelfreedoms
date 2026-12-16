@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { admissionSchema } from './admission-schema';
-import { admissionWhatsAppMessage, admissionWhatsAppUrl } from './admission-whatsapp';
+import { admissionWhatsAppMessage, admissionWhatsAppUrl, saveAdmissionWithWhatsApp } from './admission-whatsapp';
 
 const application = admissionSchema.parse({
   student_name_en: 'Test Student', guardian_name: 'Test Father', phone: '12345678901',
@@ -35,4 +35,45 @@ test('WhatsApp links use only the configured safe recipient and preserve the who
   assert.equal(new URL(link).pathname, '/8801711022734');
   assert.equal(new URL(link).searchParams.get('text'), message);
   for (const invalid of ['', 'javascript:alert(1)', 'https://example.com/8801711022734', 'https://wa.me/abc', 'http://wa.me/8801711022734']) assert.equal(admissionWhatsAppUrl(invalid, message), null);
+});
+
+test('Either submission option saves once; only WhatsApp selection opens and navigates after saving', async () => {
+  for (const share of [false, true]) {
+    const events: string[] = [];
+    const saved = await saveAdmissionWithWhatsApp({
+      share,
+      save: async () => { events.push('saved'); return { reference: 'EF-TEST123' }; },
+      open: () => { events.push('open blank'); return { navigate: (url) => events.push(url), close: () => events.push('close') }; },
+      url: (reference) => `https://wa.me/8801711022734?text=${reference}`,
+    });
+    assert.equal(saved.reference, 'EF-TEST123');
+    assert.deepEqual(events, share ? ['open blank', 'saved', 'https://wa.me/8801711022734?text=EF-TEST123'] : ['saved']);
+  }
+});
+
+test('Failed admission save closes the reserved tab and never shares any application details', async () => {
+  const events: string[] = [];
+  await assert.rejects(saveAdmissionWithWhatsApp({
+    share: true,
+    save: async () => { throw new Error('Save failed'); },
+    open: () => ({ navigate: () => events.push('navigate'), close: () => events.push('close') }),
+    url: () => { events.push('message'); return 'https://wa.me/8801711022734'; },
+  }), /Save failed/);
+  assert.deepEqual(events, ['close']);
+});
+
+test('Blocked popups and invalid recipients do not lose or resubmit a saved admission', async () => {
+  for (const blocked of [true, false]) {
+    let saves = 0;
+    let closed = false;
+    const saved = await saveAdmissionWithWhatsApp({
+      share: true,
+      save: async () => { saves++; return { reference: 'EF-TEST123' }; },
+      open: () => blocked ? null : { navigate: () => assert.fail('Invalid destination must never open'), close: () => { closed = true; } },
+      url: () => null,
+    });
+    assert.equal(saved.reference, 'EF-TEST123');
+    assert.equal(saves, 1);
+    assert.equal(closed, !blocked);
+  }
 });
