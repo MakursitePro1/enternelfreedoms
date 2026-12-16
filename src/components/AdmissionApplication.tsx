@@ -14,9 +14,8 @@ import { AdmissionChoice } from '@/components/AdmissionChoice';
 import campusLeft from '@/assets/campus-left.jpg';
 import campusRight from '@/assets/campus-right.jpg';
 
-const initial = { student_name: '', student_name_en: '', previous_school: '', residential_experience: '', birth_date: '', guardian_name: '', phone: '', mother_name: '', mother_phone: '', program: '', guardian_note: '' };
+const initial = { student_name_en: '', previous_school: '', residential_experience: '', birth_date: '', guardian_name: '', phone: '', mother_name: '', mother_phone: '', program: '', guardian_note: '' };
 const labels = {
-  student_name: ['শিক্ষার্থীর পূর্ণ নাম (বাংলায়)', "Student’s Full Name (in Bengali)"],
   student_name_en: ['শিক্ষার্থীর পূর্ণ নাম (ইংরেজিতে)', "Student’s Full Name (in English)"],
   birth_date: ['জন্ম তারিখ', 'Date of Birth'],
   guardian_name: ['বাবার পূর্ণ নাম', "Father’s Full Name"],
@@ -118,7 +117,6 @@ export function AdmissionApplication() {
       </> : view === 'form' ? <form onSubmit={submit} className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-8">
         <h2 className="mb-6 font-display text-2xl font-bold text-primary">{copy('শিক্ষার্থীর তথ্য', 'Student Details')}</h2>
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {field('student_name')}
           {field('student_name_en')}
           {docField('শিক্ষার্থীর ছবি')}
           {field('guardian_name')}

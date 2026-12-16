@@ -5,7 +5,7 @@ import { admissionPrograms } from './admission-programs';
 import { admissionParentDetails } from './admission-details';
 
 const application = {
-  student_name: 'পরীক্ষা ছাত্র', student_name_en: 'Test Student', residential_experience: 'yes', birth_date: '2015-01-01', guardian_name: 'Test Father',
+  student_name_en: 'Test Student', residential_experience: 'yes', birth_date: '2015-01-01', guardian_name: 'Test Father',
   phone: '01700000001', mother_name: 'Test Mother', mother_phone: '01800000001',
   program: 'হিফজ বিভাগ', agreed: true,
   documents: [{ label: 'শিক্ষার্থীর ছবি', name: 'photo.png', type: 'image/png', data: 'data:image/png;base64,iVBORw0KGgo=' }],
@@ -14,8 +14,8 @@ test('Agreement is mandatory before submitting an admission application', () => 
   assert.equal(admissionSchema.safeParse(application).success, true);
   assert.equal(admissionSchema.safeParse({ ...application, agreed: false }).success, false);
 });
-test('The eight required student fields cannot be omitted', () => {
-  for (const key of ['student_name', 'guardian_name', 'phone', 'mother_name', 'mother_phone', 'program']) {
+test('The required student and parent fields cannot be omitted', () => {
+  for (const key of ['student_name_en', 'guardian_name', 'phone', 'mother_name', 'mother_phone', 'program']) {
     assert.equal(admissionSchema.safeParse({ ...application, [key]: '' }).success, false, key);
   }
   assert.equal(admissionSchema.safeParse({ ...application, documents: [] }).success, false);
@@ -58,9 +58,11 @@ test('Admin parent details retain the submitted mother contact, consent and mult
   assert.equal(admissionParentDetails('পুরোনো মন্তব্য').guardianNote, 'পুরোনো মন্তব্য');
 });
 
-test('Bengali and English student names are both required in the right script', () => {
+test('Only the English student name is required and accepted', () => {
+  const parsed = admissionSchema.parse({ ...application, student_name: 'পুরোনো বাংলা নাম' });
+  assert.equal(parsed.student_name_en, 'Test Student');
+  assert.equal('student_name' in parsed, false);
   assert.equal(admissionSchema.safeParse({ ...application, student_name_en: '' }).success, false);
-  assert.equal(admissionSchema.safeParse({ ...application, student_name: 'Test Student' }).success, false);
   assert.equal(admissionSchema.safeParse({ ...application, student_name_en: 'পরীক্ষা' }).success, false);
 });
 test('Previous institution is optional and residential experience must be yes or no', () => {
