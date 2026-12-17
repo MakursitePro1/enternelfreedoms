@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, MessageCircle, Send, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAdmissionTexts } from '@/lib/admission-texts';
@@ -39,7 +39,6 @@ export function AdmissionApplication() {
   const [submitted, setSubmitted] = useState<z.infer<typeof admissionSchema> | null>(null);
   const [view, setView] = useState<'notice' | 'form' | null>(null);
   const [agreed, setAgreed] = useState(false);
-  const [shareOnSubmit, setShareOnSubmit] = useState(false);
   const [form, setForm] = useState(initial);
   const [documents, setDocuments] = useState<AdmissionDocument[]>([]);
   const [busy, setBusy] = useState(false);
@@ -78,7 +77,7 @@ export function AdmissionApplication() {
     const result = admissionSchema.safeParse({ ...form, agreed, documents });
     if (!result.success) { setError(t(result.error.issues[0]?.message ?? 'সকল তথ্য পূরণ করুন।')); return; }
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const share = shareOnSubmit || (submitter instanceof HTMLButtonElement && submitter.value === 'whatsapp');
+    const share = submitter instanceof HTMLButtonElement && submitter.value === 'whatsapp';
     setBusy(true); setError('');
     try {
       const saved = await saveAdmissionWithWhatsApp({
@@ -175,14 +174,17 @@ export function AdmissionApplication() {
           <Checkbox id="admission-agreement" checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-1 shrink-0" />
           <label htmlFor="admission-agreement" className="min-w-0 cursor-pointer text-sm leading-7 text-foreground">{copy('আমি সম্পূর্ণ নোটিশটি পড়েছি এবং ভর্তি ও প্রতিষ্ঠানের সকল শর্তাবলিতে সম্মত আছি।', 'I have read the complete notice and agree to all admission and institution terms and conditions.')}</label>
         </div>
-        <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
-          <Button type="submit" name="submission" value="website" disabled={busy || uploading || !agreed} className="h-auto min-h-12 w-full whitespace-normal px-5 py-3 sm:w-auto">{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-4 shrink-0" /></Button>
-          <div className="flex min-w-0 items-center gap-3 rounded-lg border border-primary px-3 py-2">
-            <Checkbox id="admission-whatsapp" aria-label={copy('হোয়াটসঅ্যাপেও পাঠান', 'Also Send on WhatsApp')} checked={shareOnSubmit} disabled={busy || uploading} onCheckedChange={(value) => setShareOnSubmit(value === true)} className="shrink-0" />
-            <Button type="submit" name="submission" value="whatsapp" variant="ghost" disabled={busy || uploading || !agreed} className="h-auto min-h-10 min-w-0 flex-1 gap-2 whitespace-normal px-2 py-2 font-bold text-primary"> <WhatsAppIcon />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('হোয়াটসঅ্যাপেও জমা দিন', 'Submit and Open WhatsApp')}</Button>
-          </div>
+        <div className="mx-auto mt-6 grid w-full max-w-3xl gap-4 sm:gap-5">
+          <Button type="submit" name="submission" value="website" aria-label={copy('আবেদন জমা দিন', 'Submit Application')} disabled={busy || uploading || !agreed} className="h-auto min-h-28 w-full flex-col gap-3 rounded-[1.25rem] border-2 border-primary bg-primary px-4 py-6 whitespace-normal text-primary-foreground sm:min-h-32 sm:px-6">
+            <span className="flex items-center justify-center gap-3 text-xl font-bold sm:text-2xl"><Send className="size-6 shrink-0" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-5 shrink-0" /></span>
+            <span className="text-center text-sm font-normal leading-6 sm:text-base">{copy('ওয়েবসাইটের মাধ্যমে আবেদন সম্পন্ন করুন', 'Complete your application through the website')}</span>
+          </Button>
+          <Button type="submit" name="submission" value="whatsapp" aria-label={copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')} variant="outline" disabled={busy || uploading || !agreed} className="h-auto min-h-28 w-full flex-col gap-3 rounded-[1.25rem] border-2 border-primary bg-card px-4 py-6 whitespace-normal text-foreground sm:min-h-32 sm:px-6">
+            <span className="flex items-center justify-center gap-3 text-xl font-bold sm:text-2xl"><MessageCircle className="size-7 shrink-0 text-primary" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')}</span>
+            <span className="text-center text-sm font-normal leading-6 text-muted-foreground sm:text-base">{copy('WhatsApp-এর মাধ্যমে আবেদনটির কপি পাঠানোর বিকল্প ব্যবস্থা', 'An alternative way to send a copy of your application via WhatsApp')}</span>
+          </Button>
         </div>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-right">{copy('দুই বাটনেই আবেদন অ্যাডমিন প্যানেলে জমা হবে। টিক দিলে প্রথম বাটন থেকেও হোয়াটসঅ্যাপ খুলবে। হোয়াটসঅ্যাপে সাজানো মেসেজটি পাঠাতে সেখানে পাঠানোর বাটনে চাপুন।', 'Both buttons submit your application to the admin panel. Tick the box to open WhatsApp from the first button too. Press Send in WhatsApp to send the formatted message.')}</p>
+        <p className="mx-auto mt-3 max-w-3xl text-center text-sm leading-7 text-muted-foreground">{copy('দুই বাটনেই আবেদন অ্যাডমিন প্যানেলে জমা হবে। WhatsApp-এর বাটনে চাপলে জমা হওয়ার পর সাজানো মেসেজ খুলবে; সেখানে পাঠানোর বাটনে চাপুন।', 'Both buttons submit your application to the admin panel. The WhatsApp button then opens the formatted message; press Send there.')}</p>
       </form> : null}
     </div>
   </section>;
