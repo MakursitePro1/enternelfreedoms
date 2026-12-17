@@ -5,7 +5,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import { availableGateways, methodFor, type PaymentGatewayId } from '@/lib/payment-gateways';
 import type { Database } from '@/integrations/supabase/types';
 import { mediaUrlSchema, requireAdminQuerySuccess } from './admin-validation';
-import { admissionSchema } from './admission-schema';
+import { admissionSchema, admissionFileSizeAllowed, admissionFileContentMatches } from './admission-schema';
 
 // Works on any host (Lovable, Vercel): only the public project address/key are needed; access is enforced by database rules.
 function dbClient(token?: string) {
@@ -43,11 +43,8 @@ export const submitAdmission = createServerFn({ method: 'POST' }).validator((dat
   try {
   for (const doc of documents) {
     const bytes = decode(doc.data);
-    if (bytes.byteLength > 3 * 1024 * 1024) throw new Error('প্রতিটি ফাইল ৩ MB-এর মধ্যে হতে হবে।');
-    const valid = doc.type === 'image/jpeg' ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
-      : doc.type === 'image/png' ? bytes.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10'
-      : doc.type === 'image/webp' ? new TextDecoder().decode(bytes.slice(0, 4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8, 12)) === 'WEBP'
-      : new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-';
+    if (!admissionFileSizeAllowed(bytes.byteLength)) throw new Error('প্রতিটি ফাইল ৫০ MB-এর মধ্যে হতে হবে।');
+    const valid = admissionFileContentMatches(doc.type, bytes);
     if (!valid) throw new Error('ফাইলের ধরন সঠিক নয়।');
     const path = `${reference}/${Date.now()}-${safeName(doc.name)}`;
     const { error: upErr } = await db.storage.from('admission-docs').upload(path, bytes, { contentType: doc.type, upsert: false });

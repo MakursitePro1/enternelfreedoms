@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useAdmissionTexts } from '@/lib/admission-texts';
 import { AdmissionBoxTitle, AdmissionCostBox } from '@/components/AdmissionCostBox';
 import { FileText } from 'lucide-react';
-import { admissionSchema, admissionDocumentSchema, type AdmissionDocument } from '@/lib/admission-schema';
+import { admissionSchema, admissionDocumentSchema, admissionFileSizeAllowed, type AdmissionDocument } from '@/lib/admission-schema';
 import { submitAdmission } from '@/lib/platform.functions';
 import { useLang } from '@/lib/i18n';
 import { AdmissionProgramPicker } from '@/components/AdmissionProgramPicker';
@@ -54,8 +54,11 @@ export function AdmissionApplication() {
   async function upload(label: AdmissionDocument['label'], file?: File) {
     if (!file) return;
     setError('');
-    if (file.size > 3 * 1024 * 1024) { setError(copy('প্রতিটি ফাইল ৩ MB-এর মধ্যে হতে হবে।', 'Each file must be no larger than 3 MB.')); return; }
-    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type) || (label === 'শিক্ষার্থীর ছবি' && !file.type.startsWith('image/'))) { setError(copy('সঠিক ছবি বা PDF ফাইল দিন।', 'Choose a valid image or PDF file.')); return; }
+    if (!admissionFileSizeAllowed(file.size)) { setError(copy('প্রতিটি ফাইল ৫০ MB-এর মধ্যে হতে হবে।', 'Each file must be no larger than 50 MB.')); return; }
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const imageTypes: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', ico: 'image/x-icon', avif: 'image/avif', heic: 'image/heic', heif: 'image/heif', svg: 'image/svg+xml' };
+    const type = file.type || imageTypes[extension] || (extension === 'pdf' ? 'application/pdf' : '');
+    if (!/^(image\/[a-zA-Z0-9.+-]+|application\/pdf)$/.test(type) || (label === 'শিক্ষার্থীর ছবি' && !type.startsWith('image/'))) { setError(copy('সঠিক ছবি বা PDF ফাইল দিন।', 'Choose a valid image or PDF file.')); return; }
     setUploading(true);
     try {
       const data = await new Promise<string>((resolve, reject) => {
@@ -64,7 +67,7 @@ export function AdmissionApplication() {
         reader.onerror = () => reject(new Error('ফাইল পড়া যায়নি।'));
         reader.readAsDataURL(file);
       });
-      const doc = admissionDocumentSchema.parse({ label, name: file.name, type: file.type, data });
+      const doc = admissionDocumentSchema.parse({ label, name: file.name, type, data: `data:${type};base64,${data.slice(data.indexOf(',') + 1)}` });
       setDocuments((previous) => [...previous.filter((item) => item.label !== label), doc]);
     } catch { setError(copy('ফাইল পড়া যায়নি। আবার দিন।', 'Unable to read the file. Please try again.')); }
     finally { setUploading(false); }
@@ -110,7 +113,7 @@ export function AdmissionApplication() {
             const name = label === 'শিক্ষার্থীর ছবি' ? copy('শিক্ষার্থীর ছবি', 'Student’s Photograph') : copy('জন্ম নিবন্ধনের কপি (ঐচ্ছিক)', 'Birth Registration Certificate (Optional)');
             return <div key={label} className="min-w-0 rounded-lg border border-dashed border-border p-4">
               <p className="text-sm font-semibold text-foreground">{name}{label === 'শিক্ষার্থীর ছবি' ? ' *' : ''}</p>
-              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-primary"><Upload className="size-4 shrink-0" />{copy('ফাইল নির্বাচন করুন', 'Choose File')}<input aria-label={name} disabled={uploading || busy} type="file" accept={label === 'শিক্ষার্থীর ছবি' ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf'} className="sr-only" onChange={(event) => { void upload(label, event.target.files?.[0]); event.target.value = ''; }} /></label>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-primary"><Upload className="size-4 shrink-0" />{copy('ফাইল নির্বাচন করুন', 'Choose File')}<input aria-label={name} disabled={uploading || busy} type="file" accept={label === 'শিক্ষার্থীর ছবি' ? 'image/*,.heic,.heif,.avif,.tif,.tiff' : 'image/*,.heic,.heif,.avif,.tif,.tiff,application/pdf'} className="sr-only" onChange={(event) => { void upload(label, event.target.files?.[0]); event.target.value = ''; }} /></label>
               {doc && <div className="mt-3 flex min-w-0 items-center justify-between gap-2"><span data-no-translate className="truncate text-xs text-muted-foreground">{doc.name}</span><Button type="button" size="icon" variant="ghost" aria-label={copy('ফাইল সরান', 'Remove File')} onClick={() => setDocuments((previous) => previous.filter((item) => item.label !== label))}><X className="size-4" /></Button></div>}
             </div>;
   }

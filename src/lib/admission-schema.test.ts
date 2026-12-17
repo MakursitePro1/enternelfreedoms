@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { admissionSchema } from './admission-schema';
+import { admissionSchema, admissionDocumentSchema, ADMISSION_FILE_MAX_BYTES, admissionFileSizeAllowed, admissionFileContentMatches } from './admission-schema';
 import { admissionPrograms } from './admission-programs';
 import { admissionParentDetails } from './admission-details';
 
@@ -10,6 +10,20 @@ const application = {
   program: 'হিফজ বিভাগ', agreed: true,
   documents: [{ label: 'শিক্ষার্থীর ছবি', name: 'photo.png', type: 'image/png', data: 'data:image/png;base64,iVBORw0KGgo=' }],
 };
+test('Admission uploads allow exactly 50 MB and reject larger files', () => {
+  assert.equal(admissionFileSizeAllowed(ADMISSION_FILE_MAX_BYTES), true);
+  assert.equal(admissionFileSizeAllowed(ADMISSION_FILE_MAX_BYTES + 1), false);
+  const data = `data:image/png;base64,${Buffer.alloc(ADMISSION_FILE_MAX_BYTES).toString('base64')}`;
+  assert.equal(admissionDocumentSchema.safeParse({ label: 'শিক্ষার্থীর ছবি', name: 'large.png', type: 'image/png', data }).success, true);
+  assert.equal(admissionDocumentSchema.safeParse({ label: 'শিক্ষার্থীর ছবি', name: 'large.png', type: 'image/png', data: `data:image/png;base64,${Buffer.alloc(ADMISSION_FILE_MAX_BYTES + 1).toString('base64')}` }).success, false);
+});
+test('Additional image formats are accepted without trusting disguised files', () => {
+  for (const [type, header] of [['image/gif', 'GIF89a'], ['image/bmp', 'BM'], ['image/avif', '\0\0\0\x18ftypavif'], ['image/heic', '\0\0\0\x18ftypheic'], ['image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]) {
+    assert.equal(admissionFileContentMatches(type!, new TextEncoder().encode(header!)), true, type);
+    assert.equal(admissionFileContentMatches(type!, new TextEncoder().encode('not an image')), false, type);
+  }
+  assert.equal(admissionFileContentMatches('image/svg+xml', new TextEncoder().encode('<svg><script>alert(1)</script></svg>')), false);
+});
 test('Agreement is mandatory before submitting an admission application', () => {
   assert.equal(admissionSchema.safeParse(application).success, true);
   assert.equal(admissionSchema.safeParse({ ...application, agreed: false }).success, false);

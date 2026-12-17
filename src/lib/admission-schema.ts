@@ -1,11 +1,37 @@
 import { z } from 'zod';
 import { isAdmissionProgram } from './admission-programs';
 
+export const ADMISSION_FILE_MAX_BYTES = 50 * 1024 * 1024;
+export function admissionFileSizeAllowed(size: number) {
+  return size > 0 && size <= ADMISSION_FILE_MAX_BYTES;
+}
+export function admissionFileContentMatches(type: string, bytes: Uint8Array) {
+  const start = new TextDecoder().decode(bytes.slice(0, 256));
+  if (type === 'application/pdf') return start.startsWith('%PDF-');
+  if (type === 'image/jpeg') return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (type === 'image/png') return bytes.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10';
+  if (type === 'image/webp') return start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP';
+  if (type === 'image/gif') return start.startsWith('GIF87a') || start.startsWith('GIF89a');
+  if (['image/bmp', 'image/x-ms-bmp'].includes(type)) return start.startsWith('BM');
+  if (type === 'image/tiff') return bytes.slice(0, 4).join(',') === '73,73,42,0' || bytes.slice(0, 4).join(',') === '77,77,0,42';
+  if (['image/x-icon', 'image/vnd.microsoft.icon'].includes(type)) return bytes.slice(0, 4).join(',') === '0,0,1,0';
+  if (['image/avif', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'].includes(type)) return start.slice(4, 8) === 'ftyp' && /avif|avis|heic|heix|hevc|hevx|mif1|msf1/.test(start.slice(8));
+  if (type === 'image/svg+xml') {
+    const svg = new TextDecoder().decode(bytes);
+    return /<svg[\s>]/i.test(svg) && !/<(?:script|foreignObject|iframe|object|embed)\b|\bon\w+\s*=|(?:href|src)\s*=\s*["']\s*(?!#)|<!ENTITY|<!DOCTYPE/i.test(svg);
+  }
+  return false;
+}
+
 export const admissionDocumentSchema = z.object({
   label: z.enum(['শিক্ষার্থীর ছবি', 'জন্মনিবন্ধন']),
   name: z.string().trim().min(1).max(150),
-  type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
-  data: z.string().max(4_200_000).regex(/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/),
+  type: z.string().regex(/^(image\/[a-zA-Z0-9.+-]+|application\/pdf)$/),
+  data: z.string().max(4 * Math.ceil(ADMISSION_FILE_MAX_BYTES / 3) + 256).regex(/^data:(image\/[a-zA-Z0-9.+-]+|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/).refine((data) => {
+    const base64 = data.slice(data.indexOf(',') + 1);
+    const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+    return admissionFileSizeAllowed(base64.length * 3 / 4 - padding);
+  }, 'প্রতিটি ফাইল ৫০ MB-এর মধ্যে হতে হবে।'),
 });
 const person = z.string().trim().min(2, 'পূর্ণ নাম লিখুন।').max(120);
 const phone = z.string().trim().regex(/^[0-9]{11}$/, '১১ সংখ্যার সঠিক হোয়াটসঅ্যাপ নাম্বর দিন।');
