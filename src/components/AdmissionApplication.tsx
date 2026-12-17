@@ -174,17 +174,17 @@ export function AdmissionApplication() {
           <Checkbox id="admission-agreement" checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-1 shrink-0" />
           <label htmlFor="admission-agreement" className="min-w-0 cursor-pointer text-sm leading-7 text-foreground">{copy('আমি সম্পূর্ণ নোটিশটি পড়েছি এবং ভর্তি ও প্রতিষ্ঠানের সকল শর্তাবলিতে সম্মত আছি।', 'I have read the complete notice and agree to all admission and institution terms and conditions.')}</label>
         </div>
-        <div className="mx-auto mt-6 grid w-full max-w-3xl gap-4 sm:gap-5">
-          <Button type="submit" name="submission" value="website" aria-label={copy('আবেদন জমা দিন', 'Submit Application')} disabled={busy || uploading || !agreed} className="h-auto min-h-28 w-full flex-col gap-3 rounded-[1.25rem] border-2 border-primary bg-primary px-4 py-6 whitespace-normal text-primary-foreground sm:min-h-32 sm:px-6">
-            <span className="flex items-center justify-center gap-3 text-xl font-bold sm:text-2xl"><Send className="size-6 shrink-0" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-5 shrink-0" /></span>
-            <span className="text-center text-sm font-normal leading-6 sm:text-base">{copy('ওয়েবসাইটের মাধ্যমে আবেদন সম্পন্ন করুন', 'Complete your application through the website')}</span>
+        <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+          <Button type="submit" name="submission" value="website" aria-label={copy('আবেদন জমা দিন', 'Submit Application')} disabled={busy || uploading || !agreed} className="h-auto min-h-12 w-full flex-col gap-1 whitespace-normal px-5 py-3 sm:w-auto">
+            <span className="flex items-center justify-center gap-2 text-sm font-semibold"><Send className="size-4 shrink-0" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('আবেদন জমা দিন', 'Submit Application')}<ArrowRight className="size-4 shrink-0" /></span>
+            <span className="text-center text-xs font-normal leading-4">{copy('ওয়েবসাইটের মাধ্যমে আবেদন সম্পন্ন করুন', 'Complete your application through the website')}</span>
           </Button>
-          <Button type="submit" name="submission" value="whatsapp" aria-label={copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')} variant="outline" disabled={busy || uploading || !agreed} className="h-auto min-h-28 w-full flex-col gap-3 rounded-[1.25rem] border-2 border-primary bg-card px-4 py-6 whitespace-normal text-foreground sm:min-h-32 sm:px-6">
-            <span className="flex items-center justify-center gap-3 text-xl font-bold sm:text-2xl"><MessageCircle className="size-7 shrink-0 text-primary" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')}</span>
-            <span className="text-center text-sm font-normal leading-6 text-muted-foreground sm:text-base">{copy('WhatsApp-এর মাধ্যমে আবেদনটির কপি পাঠানোর বিকল্প ব্যবস্থা', 'An alternative way to send a copy of your application via WhatsApp')}</span>
+          <Button type="submit" name="submission" value="whatsapp" aria-label={copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')} variant="outline" disabled={busy || uploading || !agreed} className="h-auto min-h-12 w-full flex-col gap-1 rounded-lg border-primary px-5 py-3 whitespace-normal font-bold text-primary sm:w-auto">
+            <span className="flex items-center justify-center gap-2 text-sm font-bold"><MessageCircle className="size-4 shrink-0 text-primary" />{busy ? copy('আবেদন জমা হচ্ছে...', 'Submitting Application...') : copy('WhatsApp-এ আবেদন পাঠান', 'Send Application on WhatsApp')}</span>
+            <span className="text-center text-xs font-normal leading-4 text-muted-foreground">{copy('WhatsApp-এর মাধ্যমে আবেদনটির কপি পাঠানোর বিকল্প ব্যবস্থা', 'An alternative way to send a copy of your application via WhatsApp')}</span>
           </Button>
         </div>
-        <p className="mx-auto mt-3 max-w-3xl text-center text-sm leading-7 text-muted-foreground">{copy('দুই বাটনেই আবেদন অ্যাডমিন প্যানেলে জমা হবে। WhatsApp-এর বাটনে চাপলে জমা হওয়ার পর সাজানো মেসেজ খুলবে; সেখানে পাঠানোর বাটনে চাপুন।', 'Both buttons submit your application to the admin panel. The WhatsApp button then opens the formatted message; press Send there.')}</p>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-right">{copy('দুই বাটনেই আবেদন অ্যাডমিন প্যানেলে জমা হবে। WhatsApp-এর বাটনে চাপলে জমা হওয়ার পর সাজানো মেসেজ খুলবে; সেখানে পাঠানোর বাটনে চাপুন।', 'Both buttons submit your application to the admin panel. The WhatsApp button then opens the formatted message; press Send there.')}</p>
       </form> : null}
     </div>
   </section>;
